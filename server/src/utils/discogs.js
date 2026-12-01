@@ -134,8 +134,19 @@ function normalizeDiscogsSearch(data) {
     artist_name: item.artist || extractArtistFromTitle(item.title), // Use artist field if available
     year: item.year ? Number(item.year) : null,
     cover_url: item.cover_image || '', // Keep original URL for search results
+    // Search results already carry styles and genres: no extra request needed.
+    genre: discogsGenre({ styles: item.style, genres: item.genre }),
     source: 'discogs'
   }));
+}
+
+// Discogs "genres" are very broad: every metal subgenre is filed under "Rock".
+// "styles" carry the precise genre ("Black Metal", "Doom Metal"…), so the
+// first style wins, and the genre is only a fallback for unstyled releases.
+export function discogsGenre(release) {
+  const style = release?.styles?.find(s => s && s.trim());
+  const genre = release?.genres?.find(g => g && g.trim());
+  return (style || genre || '').trim();
 }
 
 function normalizeDiscogsRelease(r) {
@@ -153,7 +164,7 @@ function normalizeDiscogsRelease(r) {
   const title = r.title; // Use title directly since Discogs provides it separately
   const label_name = r.labels?.[0]?.name || '';
   const year = r.year ? Number(r.year) : null;
-  const genre = r.genres?.[0] || '';
+  const genre = discogsGenre(r);
   
   // Extract barcode from identifiers
   const ean = extractBarcode(r.identifiers || []);
